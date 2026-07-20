@@ -65,4 +65,15 @@ describe('discover', () => {
       })) as typeof fetch
     await expect(discover('partial.auth.ssojet.com')).rejects.toThrow(/authorization_endpoint/)
   })
+
+  it('rejects a discovery document whose issuer does not match the domain', async () => {
+    restore()
+    globalThis.fetch = (async () => new Response(JSON.stringify({
+      issuer: 'https://attacker.auth.ssojet.com/',
+      authorization_endpoint: 'https://x/authorize',
+      token_endpoint: 'https://x/oauth2/token',
+      jwks_uri: 'https://x/.well-known/jwks.json',
+    }), { status: 200, headers: { 'content-type': 'application/json' } })) as typeof fetch
+    await expect(discover(MOCK_DOMAIN)).rejects.toThrow(/issuer/i)
+  })
 })
