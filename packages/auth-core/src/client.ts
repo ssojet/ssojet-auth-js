@@ -4,7 +4,7 @@ import { verifyIdToken } from './jwks.js'
 import { exchangeCode, refreshTokens, type TokenSet } from './tokens.js'
 import { createTransaction, sealTransaction, unsealTransaction, sanitizeReturnTo, type TransactionData } from './transaction.js'
 import { sealSession, unsealSession, type SessionData } from './session.js'
-import { CallbackError, TokenError } from './errors.js'
+import { CallbackError, TokenError, SessionError } from './errors.js'
 
 export interface StartLoginParams {
   returnTo?: string
@@ -149,8 +149,12 @@ export class SSOJetClient {
     }
   }
 
-  readSession(cookie: string): Promise<SessionData> {
-    return unsealSession(cookie, this.config.sessionSecrets)
+  async readSession(cookie: string): Promise<SessionData> {
+    const session = await unsealSession(cookie, this.config.sessionSecrets)
+    if (session.user.iss !== this.config.issuer) {
+      throw new SessionError('Session was issued for a different tenant')
+    }
+    return session
   }
 
   sealSession(session: SessionData): Promise<string> {

@@ -127,6 +127,18 @@ describe('handleCallback', () => {
     const result = await client.handleCallback({ code: 'auth-code', state, transactionCookie })
     expect(result.returnTo).toBe('/')
   })
+
+  it('rejects a session minted for a different tenant issuer', async () => {
+    // Build a valid session, then tamper the issuer and re-seal with the same secrets.
+    const { state, transactionCookie } = await login()
+    const { session, sessionCookie } = await client.handleCallback({ code: 'auth-code', state, transactionCookie })
+    // A normal session reads back fine:
+    expect((await client.readSession(sessionCookie)).user.sub).toBe('user-1')
+    // Forge a cross-tenant session sealed with the same secrets:
+    const foreign = { ...session, user: { ...session.user, iss: 'https://other-tenant.auth.ssojet.com/' } }
+    const foreignCookie = await client.sealSession(foreign)
+    await expect(client.readSession(foreignCookie)).rejects.toThrow(/tenant/i)
+  })
 })
 
 describe('logout', () => {
