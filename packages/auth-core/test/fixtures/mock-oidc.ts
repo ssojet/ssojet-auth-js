@@ -17,6 +17,8 @@ export interface MockOidc {
   failNextTokenRequest(status: number, body: unknown): void
   /** Fixed token endpoint response. Mutate to test refresh behavior. */
   tokenResponse: Record<string, unknown>
+  /** Overrides applied to the next id_token issued BY THE TOKEN ENDPOINT. Simulates the IdP correlating the /authorize nonce via the auth code. Default {} → issueIdToken's own default nonce ('test-nonce'). */
+  idTokenOverrides: Record<string, unknown>
   /** Set false to simulate a tenant without RP-initiated logout (the current reality). */
   supportsEndSession: boolean
   /** Milliseconds the token endpoint stalls, for single-flight testing. */
@@ -41,6 +43,7 @@ export async function createMockOidc(kid = 'mock-key-1'): Promise<MockOidc> {
       token_type: 'Bearer',
       expires_in: 3600,
     },
+    idTokenOverrides: {},
     discoveryDoc: {},
     // Replaced below; present here so the literal satisfies MockOidc under strict mode.
     failNextTokenRequest: () => {},
@@ -120,7 +123,7 @@ export async function createMockOidc(kid = 'mock-key-1'): Promise<MockOidc> {
         if (grantType === 'authorization_code' && (!params.get('code') || !params.get('code_verifier'))) {
           return json({ error: 'invalid_request' }, 400)
         }
-        return json({ ...mock.tokenResponse, id_token: await mock.issueIdToken() })
+        return json({ ...mock.tokenResponse, id_token: await mock.issueIdToken(mock.idTokenOverrides) })
       }
 
       return json({ error: 'not_found', url }, 404)
