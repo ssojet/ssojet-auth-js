@@ -21,6 +21,21 @@ export interface Transaction extends TransactionData {
   codeChallenge: string
 }
 
+/**
+ * Confines a post-login/logout redirect target to a same-origin absolute PATH.
+ * Anything that could escape the app origin — absolute URLs, protocol-relative
+ * '//host', backslash tricks '/\\host', or control characters — collapses to '/'.
+ */
+export function sanitizeReturnTo(returnTo: string | undefined): string {
+  if (typeof returnTo !== 'string') return '/'
+  if (returnTo === '/') return '/'
+  // Must start with a single '/' followed by a non-slash, non-backslash char.
+  if (!/^\/[^/\\]/.test(returnTo)) return '/'
+  // Reject any control characters (tab/newline/etc. that URL parsing would strip).
+  if (/[\x00-\x1f\x7f]/.test(returnTo)) return '/'
+  return returnTo
+}
+
 export async function createTransaction(returnTo: string): Promise<Transaction> {
   const codeVerifier = randomString()
   return {
@@ -28,7 +43,7 @@ export async function createTransaction(returnTo: string): Promise<Transaction> 
     nonce: randomString(),
     codeVerifier,
     codeChallenge: await sha256Base64Url(codeVerifier),
-    returnTo,
+    returnTo: sanitizeReturnTo(returnTo),
   }
 }
 

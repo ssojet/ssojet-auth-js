@@ -118,6 +118,15 @@ describe('handleCallback', () => {
     await expect(client.handleCallback({ code: 'auth-code', state, transactionCookie }))
       .rejects.toThrow(/nonce/i)
   })
+
+  it('confines returnTo to a local path through the full flow', async () => {
+    const { authorizationUrl, transactionCookie } = await client.startLogin({ returnTo: 'https://evil.example.com' })
+    const url = new URL(authorizationUrl)
+    mock.idTokenOverrides = { nonce: url.searchParams.get('nonce')! }
+    const state = url.searchParams.get('state')!
+    const result = await client.handleCallback({ code: 'auth-code', state, transactionCookie })
+    expect(result.returnTo).toBe('/')
+  })
 })
 
 describe('logout', () => {
@@ -136,5 +145,10 @@ describe('logout', () => {
     expect(url.origin + url.pathname).toBe(`${MOCK_ISSUER}oidc/logout`)
     expect(url.searchParams.get('post_logout_redirect_uri')).toBe('https://myapp.com/goodbye')
     expect(url.searchParams.get('id_token_hint')).toBe('id-token-value')
+  })
+
+  it('never redirects off-origin on logout (open-redirect defense)', async () => {
+    const r = await client.logout({ returnTo: 'https://evil.example.com/phish' })
+    expect(r.redirectTo).toBe('https://myapp.com/')
   })
 })

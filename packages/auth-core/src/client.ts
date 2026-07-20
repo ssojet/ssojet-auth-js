@@ -2,7 +2,7 @@ import { validateConfig, type SSOJetConfig, type SSOJetConfigInput } from './con
 import { discover, type OidcMetadata } from './discovery.js'
 import { verifyIdToken } from './jwks.js'
 import { exchangeCode, refreshTokens, type TokenSet } from './tokens.js'
-import { createTransaction, sealTransaction, unsealTransaction, type TransactionData } from './transaction.js'
+import { createTransaction, sealTransaction, unsealTransaction, sanitizeReturnTo, type TransactionData } from './transaction.js'
 import { sealSession, unsealSession, type SessionData } from './session.js'
 import { CallbackError, TokenError } from './errors.js'
 
@@ -199,7 +199,8 @@ export class SSOJetClient {
    * automatically once the server ships the endpoint — no SDK release needed.
    */
   async logout(params: LogoutParams = {}): Promise<LogoutResult> {
-    const returnUrl = new URL(params.returnTo ?? '/', this.config.appBaseUrl).toString()
+    const safe = sanitizeReturnTo(params.returnTo)
+    const returnUrl = `${this.config.appBaseUrl}${safe}`
     const meta = await this.metadata()
 
     if (!meta.end_session_endpoint) {

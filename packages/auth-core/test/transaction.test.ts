@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { createTransaction, sealTransaction, unsealTransaction, TRANSACTION_TTL_SEC } from '../src/transaction.js'
+import { createTransaction, sealTransaction, unsealTransaction, sanitizeReturnTo, TRANSACTION_TTL_SEC } from '../src/transaction.js'
 import { sha256Base64Url } from '../src/crypto.js'
 import { SessionError } from '../src/errors.js'
 
@@ -47,5 +47,25 @@ describe('transaction sealing', () => {
 
   it('uses a short TTL', () => {
     expect(TRANSACTION_TTL_SEC).toBe(600)
+  })
+})
+
+describe('sanitizeReturnTo', () => {
+  it.each([
+    ['/', '/'],
+    ['/dashboard', '/dashboard'],
+    ['/a/b?x=1&y=2', '/a/b?x=1&y=2'],
+    ['https://evil.com/phish', '/'],
+    ['//evil.com', '/'],
+    ['/\\evil.com', '/'],
+    ['javascript:alert(1)', '/'],
+    ['', '/'],
+    ['/\tfoo', '/'],
+  ])('sanitizes %j to %j', (input, expected) => {
+    expect(sanitizeReturnTo(input)).toBe(expected)
+  })
+
+  it('sanitizes undefined to /', () => {
+    expect(sanitizeReturnTo(undefined)).toBe('/')
   })
 })
