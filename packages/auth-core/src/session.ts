@@ -47,7 +47,10 @@ export async function unsealSession(token: string, secrets: string[]): Promise<S
 
   for (const secret of secrets) {
     try {
-      const { payload } = await jwtDecrypt(token, await deriveKey(secret))
+      const { payload } = await jwtDecrypt(token, await deriveKey(secret), {
+        keyManagementAlgorithms: ['dir'],
+        contentEncryptionAlgorithms: ['A256GCM'],
+      })
       const { iat: _iat, exp: _exp, ...rest } = payload as Record<string, unknown>
       return rest as unknown as SessionData
     } catch {
@@ -57,7 +60,11 @@ export async function unsealSession(token: string, secrets: string[]): Promise<S
   throw new SessionError('Session could not be decrypted; it may be expired, tampered with, or sealed under a retired key')
 }
 
-/** Splits an oversized cookie value into browser-safe pieces. */
+/**
+ * Splits an oversized cookie value into browser-safe pieces.
+ * Counts UTF-16 code units (String.length), not bytes — fine here because the
+ * only inputs are ASCII/base64url-encoded JWE strings, never arbitrary text.
+ */
 export function chunkValue(value: string, max = MAX_COOKIE_BYTES): string[] {
   if (value.length <= max) return [value]
   const chunks: string[] = []

@@ -53,6 +53,14 @@ describe('session sealing', () => {
     const sealed = await sealSession(session, K1, -10) // already expired
     await expect(unsealSession(sealed, K1)).rejects.toThrow(SessionError)
   })
+
+  it('throws when sealing with no secret', async () => {
+    await expect(sealSession(session, [], 3600)).rejects.toThrow(SessionError)
+  })
+
+  it('throws when unsealing with no secret', async () => {
+    await expect(unsealSession('anything', [])).rejects.toThrow(SessionError)
+  })
 })
 
 describe('cookie chunking', () => {
@@ -73,5 +81,10 @@ describe('cookie chunking', () => {
     const chunks = chunkValue(await sealSession(fat, K1, 3600))
     expect(chunks.length).toBeGreaterThan(1)
     expect((await unsealSession(joinChunks(chunks), K1)).accessToken).toBe('a'.repeat(6000))
+  })
+
+  it('splits exactly at the boundary', () => {
+    expect(chunkValue('x'.repeat(MAX_COOKIE_BYTES)).length).toBe(1)
+    expect(chunkValue('x'.repeat(MAX_COOKIE_BYTES + 1)).length).toBe(2)
   })
 })

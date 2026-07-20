@@ -112,6 +112,14 @@ export async function createMockOidc(kid = 'mock-key-1'): Promise<MockOidc> {
         if (mock.tokenDelayMs > 0) {
           await new Promise((r) => setTimeout(r, mock.tokenDelayMs))
         }
+
+        const params = new URLSearchParams(body ?? '')
+        const grantType = params.get('grant_type')
+        const hasClientAuth = headers['authorization'] !== undefined || params.get('client_id') !== null
+        if (!hasClientAuth) return json({ error: 'invalid_client' }, 400)
+        if (grantType === 'authorization_code' && (!params.get('code') || !params.get('code_verifier'))) {
+          return json({ error: 'invalid_request' }, 400)
+        }
         return json({ ...mock.tokenResponse, id_token: await mock.issueIdToken() })
       }
 
