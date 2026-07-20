@@ -43,4 +43,26 @@ describe('validateConfig', () => {
   it('rejects an empty session secret list', () => {
     expect(() => validateConfig({ ...valid, sessionSecrets: [] })).toThrow(ConfigError)
   })
+
+  it.each(['https://', 'http://', '///'])('rejects a domain that is empty after normalization: %s', (domain) => {
+    expect(() => validateConfig({ ...valid, domain })).toThrow(ConfigError)
+  })
+
+  it('rejects an appBaseUrl that is empty after normalization', () => {
+    expect(() => validateConfig({ ...valid, appBaseUrl: '/' })).toThrow(ConfigError)
+  })
+
+  it.each([['all whitespace', ' '.repeat(40)], ['one repeated character', 'a'.repeat(40)]])(
+    'rejects a session secret that is %s', (_label, secret) => {
+      expect(() => validateConfig({ ...valid, sessionSecrets: [secret] })).toThrow(ConfigError)
+    },
+  )
+
+  it('accepts a high-entropy secret of sufficient length', () => {
+    expect(() => validateConfig({ ...valid, sessionSecrets: ['xK9$mQ2#vL7@pR4!wN8&zT5^yB3*cF6%'] })).not.toThrow()
+  })
+
+  it('rejects a domain containing a path', () => {
+    expect(() => validateConfig({ ...valid, domain: 'acme.auth.ssojet.com/extra' })).toThrow(ConfigError)
+  })
 })
