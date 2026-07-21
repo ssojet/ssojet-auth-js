@@ -19,7 +19,7 @@ That's the whole integration. `ssojet()` reads its configuration from the enviro
 
 ## Why
 
-Authentication shouldn't be the longest file in your project. `@ssojet/hono` is a thin adapter over [`@ssojet/auth-core`](../auth-core), a framework-free OpenID Connect engine built entirely on Web Standards (Web Crypto, `fetch`, `Request`/`Response`). There are **no `node:` imports** anywhere in the runtime path — enforced by a CI guard — which is why one codebase runs on every modern JavaScript runtime.
+Authentication shouldn't be the longest file in your project. `@ssojet/hono` is a thin adapter over [`@ssojet/server-js`](../server-js), a framework-free OpenID Connect engine built entirely on Web Standards (Web Crypto, `fetch`, `Request`/`Response`). There are **no `node:` imports** anywhere in the runtime path — enforced by a CI guard — which is why one codebase runs on every modern JavaScript runtime.
 
 The API deliberately mirrors `@auth0/auth0-hono`, so migrating an existing Hono app from Auth0 is close to a find-and-replace.
 

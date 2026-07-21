@@ -4,10 +4,10 @@ This monorepo publishes two public npm packages:
 
 | Package | Depends on |
 |---------|-----------|
-| `@ssojet/auth-core` | — (only `jose`) |
-| `@ssojet/hono` | `@ssojet/auth-core` (via `workspace:*`), `hono` (peer) |
+| `@ssojet/server-js` | — (only `jose`) |
+| `@ssojet/hono` | `@ssojet/server-js` (via `workspace:*`), `hono` (peer) |
 
-`@ssojet/hono` depends on `@ssojet/auth-core`, so **auth-core must be published (or version-bumped) first**, and the `workspace:*` reference must become a real version range at publish time.
+`@ssojet/hono` depends on `@ssojet/server-js`, so **auth-core must be published (or version-bumped) first**, and the `workspace:*` reference must become a real version range at publish time.
 
 ---
 
@@ -26,7 +26,7 @@ pnpm install --frozen-lockfile
 pnpm build          # turbo builds auth-core before hono (dependency order)
 pnpm test           # 147 tests across both packages
 pnpm typecheck
-pnpm --filter @ssojet/auth-core check:edge   # no node: imports in the bundle
+pnpm --filter @ssojet/server-js check:edge   # no node: imports in the bundle
 pnpm --filter @ssojet/hono check:edge
 ```
 
@@ -39,10 +39,10 @@ Do not publish if any of these fail.
 `@ssojet/hono`'s `package.json` lists:
 
 ```json
-"dependencies": { "@ssojet/auth-core": "workspace:*" }
+"dependencies": { "@ssojet/server-js": "workspace:*" }
 ```
 
-You do **not** edit this by hand. When you run `pnpm publish`, pnpm automatically rewrites `workspace:*` to the current published version of `@ssojet/auth-core` (e.g. `"^0.1.0"`) in the published tarball. Your working copy keeps `workspace:*`. This only works if auth-core's version is already the intended one when you publish hono — hence auth-core first.
+You do **not** edit this by hand. When you run `pnpm publish`, pnpm automatically rewrites `workspace:*` to the current published version of `@ssojet/server-js` (e.g. `"^0.1.0"`) in the published tarball. Your working copy keeps `workspace:*`. This only works if auth-core's version is already the intended one when you publish hono — hence auth-core first.
 
 ---
 
@@ -58,24 +58,24 @@ Scoped packages default to **restricted**; the first publish of each must pass `
 pnpm build
 
 # 3. Dry-run to inspect the tarball contents (should be dist/ + README.md + package.json).
-pnpm --filter @ssojet/auth-core publish --dry-run --no-git-checks
+pnpm --filter @ssojet/server-js publish --dry-run --no-git-checks
 pnpm --filter @ssojet/hono publish --dry-run --no-git-checks
 
 # 4. Publish core FIRST, then hono.
-pnpm --filter @ssojet/auth-core publish --access public
+pnpm --filter @ssojet/server-js publish --access public
 pnpm --filter @ssojet/hono publish --access public   # workspace:* → real version happens here
 
 # 5. Tag the release.
-git tag @ssojet/auth-core@<version> @ssojet/hono@<version>
+git tag @ssojet/server-js@<version> @ssojet/hono@<version>
 git push --tags
 ```
 
 Verify:
 
 ```bash
-npm view @ssojet/auth-core version
+npm view @ssojet/server-js version
 npm view @ssojet/hono version
-npm view @ssojet/hono dependencies   # confirms @ssojet/auth-core resolved to a real range, not workspace:*
+npm view @ssojet/hono dependencies   # confirms @ssojet/server-js resolved to a real range, not workspace:*
 ```
 
 ---
@@ -118,5 +118,5 @@ git push --follow-tags
 - [ ] Versions bumped and committed
 - [ ] `--dry-run` tarballs contain only `dist/`, `README.md`, `package.json`
 - [ ] auth-core published before hono
-- [ ] `npm view @ssojet/hono dependencies` shows a real version for `@ssojet/auth-core` (not `workspace:*`)
+- [ ] `npm view @ssojet/hono dependencies` shows a real version for `@ssojet/server-js` (not `workspace:*`)
 - [ ] Git tags pushed

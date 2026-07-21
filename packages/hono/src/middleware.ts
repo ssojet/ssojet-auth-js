@@ -1,5 +1,5 @@
 import type { Context, MiddlewareHandler } from 'hono'
-import { CallbackError, type SSOJetClient } from '@ssojet/auth-core'
+import { CallbackError, type SSOJetClient } from '@ssojet/server-js'
 import { getClient, type EnvRecord } from './config.js'
 import type { SsojetOptions, SSOJetContextValue } from './types.js'
 import {

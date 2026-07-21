@@ -1,4 +1,4 @@
-# @ssojet/auth-core
+# @ssojet/server-js
 
 **A framework-free OpenID Connect engine for [SSOJet](https://ssojet.com).** Built entirely on Web Standards (Web Crypto, `fetch`, `Request`/`Response`) with a single dependency (`jose`) and **zero `node:` imports** — it runs unmodified on Cloudflare Workers, Vercel Edge, Node.js, Bun, and Deno.
 
@@ -9,7 +9,7 @@ This is the engine underneath [`@ssojet/hono`](../hono). **If you use Hono, use 
 ## Install
 
 ```bash
-npm install @ssojet/auth-core
+npm install @ssojet/server-js
 ```
 
 `jose` is the only runtime dependency.
@@ -21,7 +21,7 @@ npm install @ssojet/auth-core
 `auth-core` implements the OpenID Connect **authorization-code flow with PKCE** and returns **plain data** — it never touches HTTP framework objects, cookies, or `process.env`. Your adapter decides how to read/write cookies and issue redirects; the engine does discovery, PKCE, token exchange, ID-token verification, session sealing, and refresh.
 
 ```ts
-import { SSOJetClient } from '@ssojet/auth-core'
+import { SSOJetClient } from '@ssojet/server-js'
 
 const client = new SSOJetClient({
   domain: 'your-tenant.auth.ssojet.com',
@@ -80,7 +80,7 @@ const { redirectTo, idpLogoutSupported } = await client.logout({ returnTo: '/', 
 For adapters that need to chunk large sessions across multiple cookies:
 
 ```ts
-import { chunkValue, joinChunks, MAX_COOKIE_BYTES } from '@ssojet/auth-core'
+import { chunkValue, joinChunks, MAX_COOKIE_BYTES } from '@ssojet/server-js'
 ```
 
 ---

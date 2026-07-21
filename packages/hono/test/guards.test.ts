@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest'
 import { Hono } from 'hono'
-import { clearDiscoveryCache, clearJwksCache } from '@ssojet/auth-core'
+import { clearDiscoveryCache, clearJwksCache } from '@ssojet/server-js'
 import { _resetClientCache } from '../src/config.js'
 import { ssojet } from '../src/middleware.js'
 import { requiresAuth } from '../src/guards.js'

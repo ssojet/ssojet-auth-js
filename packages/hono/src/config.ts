@@ -1,4 +1,4 @@
-import { SSOJetClient, ConfigError, type SSOJetConfigInput } from '@ssojet/auth-core'
+import { SSOJetClient, ConfigError, type SSOJetConfigInput } from '@ssojet/server-js'
 import type { SsojetOptions } from './types.js'
 
 /** An environment source: Workers `c.env`, Node `process.env`, or a plain record. */

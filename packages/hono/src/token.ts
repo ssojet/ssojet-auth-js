@@ -1,5 +1,5 @@
 import type { Context } from 'hono'
-import { TokenError } from '@ssojet/auth-core'
+import { TokenError } from '@ssojet/server-js'
 import { clientFor, isSecure } from './middleware.js'
 import { writeSessionCookie } from './cookies.js'
 

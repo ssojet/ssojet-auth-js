@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Fails if the built bundle references any Node built-in. This is what keeps
-// @ssojet/auth-core runnable on Workers, Deno and Bun.
+// @ssojet/server-js runnable on Workers, Deno and Bun.
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 
@@ -43,7 +43,7 @@ if (scanned === 0) {
 }
 
 if (failed) {
-  console.error('\n@ssojet/auth-core must run on Cloudflare Workers, Deno and Bun.')
+  console.error('\n@ssojet/server-js must run on Cloudflare Workers, Deno and Bun.')
   console.error('Use Web Crypto (crypto.subtle) instead of node:crypto.')
   process.exit(1)
 }

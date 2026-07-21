@@ -1,5 +1,5 @@
 {
-  "name": "@ssojet/auth-core",
+  "name": "@ssojet/server-js",
   "version": "0.1.0",
   "description": "Framework-free OpenID Connect engine for SSOJet. Runs on any Web Standards runtime.",
   "license": "MIT",

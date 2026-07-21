@@ -1,4 +1,4 @@
-/** Base class for every error thrown by @ssojet/auth-core. */
+/** Base class for every error thrown by @ssojet/server-js. */
 export class SSOJetError extends Error {
   readonly code: string
 

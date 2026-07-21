@@ -1,6 +1,6 @@
 import type { Context } from 'hono'
 import { getCookie, setCookie, deleteCookie } from 'hono/cookie'
-import { chunkValue, joinChunks, MAX_COOKIE_BYTES } from '@ssojet/auth-core'
+import { chunkValue, joinChunks, MAX_COOKIE_BYTES } from '@ssojet/server-js'
 
 export const SESSION_COOKIE = '__ssojet_session'
 export const TX_COOKIE = '__ssojet_tx'

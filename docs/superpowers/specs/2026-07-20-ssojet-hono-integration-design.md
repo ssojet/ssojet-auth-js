@@ -2,7 +2,7 @@
 
 **Date:** 2026-07-20
 **Status:** Approved, ready for implementation planning
-**Scope:** `@ssojet/auth-core` + `@ssojet/hono`
+**Scope:** `@ssojet/server-js` + `@ssojet/hono`
 
 ---
 
@@ -72,7 +72,7 @@ revocation and introspection. Those are server-side gaps, not SDK design choices
 ```
 ssojet-integrations/                       pnpm + turbo monorepo
 ├── packages/
-│   ├── auth-core/     @ssojet/auth-core   OIDC engine — framework-free, edge-only
+│   ├── auth-core/     @ssojet/server-js   OIDC engine — framework-free, edge-only
 │   └── hono/          @ssojet/hono        thin Hono binding
 └── examples/
     ├── cloudflare-workers/
@@ -91,7 +91,7 @@ translates between Hono's context and the core's plain-object interface.
 
 ### The edge-purity rule
 
-`@ssojet/auth-core` may import `jose` and nothing else. No `node:` specifiers, no
+`@ssojet/server-js` may import `jose` and nothing else. No `node:` specifiers, no
 `Buffer`, no `process` access. All cryptography goes through Web Crypto (`crypto.subtle`).
 
 **This is enforced in CI**, not merely documented: a test greps the built bundle for `node:`
@@ -104,7 +104,7 @@ package cannot regress the same way.
 
 ---
 
-## 4. `@ssojet/auth-core` units
+## 4. `@ssojet/server-js` units
 
 Each unit has one responsibility, takes its configuration as an argument, and is testable
 without a framework or live network.
@@ -293,7 +293,7 @@ inside `examples/nextjs-demo/src/lib/auth.ts`, which is module-private and not e
 
 Therefore **there is no OIDC implementation to reuse** and this package is greenfield.
 
-Naming: `@ssojet/auth-core` sits alongside the existing `@ssojet/ssokit-core`. The names are
+Naming: `@ssojet/server-js` sits alongside the existing `@ssojet/ssokit-core`. The names are
 similar but the packages are unrelated — `ssokit-core` holds Zod schemas and errors for team
 management, `auth-core` holds the OIDC engine. This was reviewed and the name retained
 deliberately.

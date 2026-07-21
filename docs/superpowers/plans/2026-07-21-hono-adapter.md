@@ -2,15 +2,15 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** A thin Hono adapter over `@ssojet/auth-core` that adds SSOJet authentication in ~5 lines and runs unmodified on Cloudflare Workers, Vercel Edge, Node, Bun and Deno.
+**Goal:** A thin Hono adapter over `@ssojet/server-js` that adds SSOJet authentication in ~5 lines and runs unmodified on Cloudflare Workers, Vercel Edge, Node, Bun and Deno.
 
-**Architecture:** The adapter is pure HTTP glue. All OIDC logic lives in `@ssojet/auth-core`, which returns plain data (`{ authorizationUrl, transactionCookie }`, `{ session, sessionCookie, returnTo }`, `{ redirectTo, idpLogoutSupported }`). The adapter reads/writes cookies and issues redirects through Hono's context, and puts the user on `c.var.ssojet`. No `node:` imports — the same edge-purity guard as core applies.
+**Architecture:** The adapter is pure HTTP glue. All OIDC logic lives in `@ssojet/server-js`, which returns plain data (`{ authorizationUrl, transactionCookie }`, `{ session, sessionCookie, returnTo }`, `{ redirectTo, idpLogoutSupported }`). The adapter reads/writes cookies and issues redirects through Hono's context, and puts the user on `c.var.ssojet`. No `node:` imports — the same edge-purity guard as core applies.
 
-**Tech Stack:** TypeScript 5, Hono 4, `@ssojet/auth-core` (workspace), tsup (ESM), vitest 4.
+**Tech Stack:** TypeScript 5, Hono 4, `@ssojet/server-js` (workspace), tsup (ESM), vitest 4.
 
 **Spec:** `docs/superpowers/specs/2026-07-20-ssojet-hono-integration-design.md` (§5, §7)
 
-**Depends on:** `@ssojet/auth-core` — already built and on `master` (111 tests, edge-pure, dep = jose only).
+**Depends on:** `@ssojet/server-js` — already built and on `master` (111 tests, edge-pure, dep = jose only).
 
 ---
 
@@ -41,7 +41,7 @@ APP_BASE_URL=https://myapp.com
 
 ## The auth-core API this adapter binds to (already built — do not change it)
 
-`SSOJetClient` (from `@ssojet/auth-core`):
+`SSOJetClient` (from `@ssojet/server-js`):
 
 - `new SSOJetClient(input: SSOJetConfigInput)` — `input` = `{ domain, clientId, clientSecret, appBaseUrl, sessionSecrets: string[], scope?, authorizationParams?, clockToleranceSec?, sessionTtlSec? }`.
 - `startLogin({ returnTo?, authorizationParams? }) → { authorizationUrl, transactionCookie }`
@@ -81,7 +81,7 @@ Errors: `SSOJetError` base, plus `CallbackError`, `TokenError`, `SessionError`, 
 5. **`requiresAuth` content-negotiates:** an `Accept` header containing `text/html` → `302` redirect to `/auth/login?returnTo=<current path>`; otherwise `401 { error: 'unauthorized' }`.
 6. **The client is built once and cached** in the middleware closure (keyed by resolved config), not per request. Discovery/JWKS caching already lives in core.
 7. **Per-request login parameters:** `/auth/login` reads `returnTo` from the query, and forwards a fixed allowlist of query params (`connection`, `organization`, `login_hint`, `prompt`) as `authorizationParams`. Anything else is ignored. (Reserved OIDC params are rejected by core.)
-8. **Edge purity:** this package imports only `hono` and `@ssojet/auth-core`. No `node:` imports; the core's edge guard is copied here.
+8. **Edge purity:** this package imports only `hono` and `@ssojet/server-js`. No `node:` imports; the core's edge guard is copied here.
 
 ---
 
@@ -134,12 +134,12 @@ packages/hono/
     "check:edge": "node scripts/check-edge-purity.mjs"
   },
   "peerDependencies": { "hono": ">=4" },
-  "dependencies": { "@ssojet/auth-core": "workspace:*" },
+  "dependencies": { "@ssojet/server-js": "workspace:*" },
   "devDependencies": { "hono": "^4.12.0", "jose": "^6.2.3", "tsup": "^8.5.1", "typescript": "^5.6.0", "vitest": "^4.1.10" }
 }
 ```
 
-`hono` is a peer dependency — the app already has it. `@ssojet/auth-core` is a workspace dependency.
+`hono` is a peer dependency — the app already has it. `@ssojet/server-js` is a workspace dependency.
 
 `packages/hono/tsconfig.json`:
 
@@ -163,7 +163,7 @@ export default defineConfig({
   clean: true,
   target: 'es2022',
   platform: 'neutral',
-  external: ['hono', '@ssojet/auth-core'],
+  external: ['hono', '@ssojet/server-js'],
 })
 ```
 
@@ -184,12 +184,12 @@ Copy `packages/auth-core/scripts/check-edge-purity.mjs` to `packages/hono/script
 - [ ] **Step 3: Install and verify link**
 
 Run: `pnpm install`
-Expected: `@ssojet/hono` links `@ssojet/auth-core` via `workspace:*`, no errors.
+Expected: `@ssojet/hono` links `@ssojet/server-js` via `workspace:*`, no errors.
 
 - [ ] **Step 4: Build auth-core so the workspace dep resolves at runtime**
 
-Run: `pnpm --filter @ssojet/auth-core build`
-Expected: `dist/` present. (The hono tests import the built `@ssojet/auth-core`.)
+Run: `pnpm --filter @ssojet/server-js build`
+Expected: `dist/` present. (The hono tests import the built `@ssojet/server-js`.)
 
 - [ ] **Step 5: Commit**
 
@@ -207,7 +207,7 @@ git commit -m "chore(hono): package scaffold and edge guard"
 - [ ] **Step 1: Write the types**
 
 ```ts
-import type { SSOJetConfigInput, SessionData, UserClaims } from '@ssojet/auth-core'
+import type { SSOJetConfigInput, SessionData, UserClaims } from '@ssojet/server-js'
 
 /** Value placed on `c.var.ssojet` for every request. */
 export interface SSOJetContextValue {
@@ -331,7 +331,7 @@ describe('resolveConfigInput', () => {
 - [ ] **Step 3: Write `src/config.ts`**
 
 ```ts
-import { SSOJetClient, ConfigError, type SSOJetConfigInput } from '@ssojet/auth-core'
+import { SSOJetClient, ConfigError, type SSOJetConfigInput } from '@ssojet/server-js'
 import type { SsojetOptions } from './types.js'
 
 /** An environment source: Workers `c.env`, Node `process.env`, or a plain record. */
@@ -427,7 +427,7 @@ import {
   writeTransactionCookie, readTransactionCookie, clearTransactionCookie,
   SESSION_COOKIE, TX_COOKIE,
 } from '../src/cookies.js'
-import { MAX_COOKIE_BYTES } from '@ssojet/auth-core'
+import { MAX_COOKIE_BYTES } from '@ssojet/server-js'
 
 function app() {
   return new Hono()
@@ -522,7 +522,7 @@ describe('transaction cookie', () => {
 ```ts
 import type { Context } from 'hono'
 import { getCookie, setCookie, deleteCookie } from 'hono/cookie'
-import { chunkValue, joinChunks, MAX_COOKIE_BYTES } from '@ssojet/auth-core'
+import { chunkValue, joinChunks, MAX_COOKIE_BYTES } from '@ssojet/server-js'
 
 export const SESSION_COOKIE = '__ssojet_session'
 export const TX_COOKIE = '__ssojet_tx'
@@ -771,7 +771,7 @@ git commit -m "test(hono): mock IdP and test helpers"
 ```ts
 import { describe, it, expect, beforeEach, afterEach } from 'vitest'
 import { Hono } from 'hono'
-import { clearDiscoveryCache, clearJwksCache } from '@ssojet/auth-core'
+import { clearDiscoveryCache, clearJwksCache } from '@ssojet/server-js'
 import { _resetClientCache } from '../src/config.js'
 import { ssojet } from '../src/middleware.js'
 import { TEST_OPTIONS } from './helpers.js'
@@ -835,7 +835,7 @@ describe('unauthenticated request', () => {
 
 ```ts
 import type { Context, MiddlewareHandler } from 'hono'
-import { CallbackError, type SSOJetClient } from '@ssojet/auth-core'
+import { CallbackError, type SSOJetClient } from '@ssojet/server-js'
 import { getClient, type EnvRecord } from './config.js'
 import type { SsojetOptions, SSOJetContextValue } from './types.js'
 import {
@@ -980,7 +980,7 @@ This task adds no source — it verifies the callback and logout routes end to e
 ```ts
 import { describe, it, expect, beforeEach, afterEach } from 'vitest'
 import { Hono } from 'hono'
-import { clearDiscoveryCache, clearJwksCache } from '@ssojet/auth-core'
+import { clearDiscoveryCache, clearJwksCache } from '@ssojet/server-js'
 import { _resetClientCache } from '../src/config.js'
 import { ssojet } from '../src/middleware.js'
 import { TEST_OPTIONS, cookieHeader } from './helpers.js'
@@ -1098,7 +1098,7 @@ git commit -m "test(hono): full login, callback, and logout flow"
 ```ts
 import { describe, it, expect, beforeEach, afterEach } from 'vitest'
 import { Hono } from 'hono'
-import { clearDiscoveryCache, clearJwksCache } from '@ssojet/auth-core'
+import { clearDiscoveryCache, clearJwksCache } from '@ssojet/server-js'
 import { _resetClientCache } from '../src/config.js'
 import { ssojet } from '../src/middleware.js'
 import { requiresAuth } from '../src/guards.js'
@@ -1225,7 +1225,7 @@ The functions were written in Task 8; this task tests them directly (authorizati
 ```ts
 import { describe, it, expect, beforeEach, afterEach } from 'vitest'
 import { Hono } from 'hono'
-import { clearDiscoveryCache, clearJwksCache } from '@ssojet/auth-core'
+import { clearDiscoveryCache, clearJwksCache } from '@ssojet/server-js'
 import { _resetClientCache } from '../src/config.js'
 import { ssojet } from '../src/middleware.js'
 import { requiresAuth, claimEquals, claimIncludes } from '../src/guards.js'
@@ -1310,7 +1310,7 @@ git commit -m "test(hono): claimEquals and claimIncludes authorization"
 ```ts
 import { describe, it, expect, beforeEach, afterEach } from 'vitest'
 import { Hono } from 'hono'
-import { clearDiscoveryCache, clearJwksCache } from '@ssojet/auth-core'
+import { clearDiscoveryCache, clearJwksCache } from '@ssojet/server-js'
 import { _resetClientCache } from '../src/config.js'
 import { ssojet } from '../src/middleware.js'
 import { requiresAuth } from '../src/guards.js'
@@ -1373,7 +1373,7 @@ describe('getAccessToken', () => {
 
 ```ts
 import type { Context } from 'hono'
-import { TokenError } from '@ssojet/auth-core'
+import { TokenError } from '@ssojet/server-js'
 import { clientFor } from './middleware.js'
 import { writeSessionCookie } from './cookies.js'
 
@@ -1451,8 +1451,8 @@ export type { SSOJetVars, SSOJetContextValue, SsojetOptions } from './types.js'
 // Re-export the error types apps will catch and the user claim type.
 export {
   SSOJetError, ConfigError, CallbackError, TokenError, SessionError,
-} from '@ssojet/auth-core'
-export type { SessionData, UserClaims } from '@ssojet/auth-core'
+} from '@ssojet/server-js'
+export type { SessionData, UserClaims } from '@ssojet/server-js'
 ```
 
 Note `clientFor` is exported from `middleware.ts` for internal use by `token.ts`, but is deliberately NOT re-exported here.
@@ -1492,12 +1492,12 @@ Note: `middleware.ts` references `process` (via `typeof process !== 'undefined'`
 - [ ] **Step 4: Confirm the whole monorepo is green**
 
 Run from repo root: `pnpm test`
-Expected: both `@ssojet/auth-core` (111) and `@ssojet/hono` (~31) suites pass.
+Expected: both `@ssojet/server-js` (111) and `@ssojet/hono` (~31) suites pass.
 
 - [ ] **Step 5: Confirm the dependency surface**
 
 Run: `node -e "const p=require('./packages/hono/package.json'); console.log('deps', Object.keys(p.dependencies), 'peer', Object.keys(p.peerDependencies))"`
-Expected: `deps [ '@ssojet/auth-core' ] peer [ 'hono' ]`.
+Expected: `deps [ '@ssojet/server-js' ] peer [ 'hono' ]`.
 
 - [ ] **Step 6: Commit**
 
@@ -1516,7 +1516,7 @@ git commit --allow-empty -m "chore(hono): v0.1.0 complete — thin Hono adapter 
 - [ ] `getAccessToken` refreshes an expired token and rewrites the session cookie.
 - [ ] `requiresAuth` redirects browsers and 401s API clients; `claimEquals`/`claimIncludes` enforce authorization.
 - [ ] Logout is local-only today and upgrades to RP-initiated purely from discovery (proven by a test that flips `supportsEndSession`).
-- [ ] Edge-purity guard passes; deps = `@ssojet/auth-core`, peer = `hono`.
+- [ ] Edge-purity guard passes; deps = `@ssojet/server-js`, peer = `hono`.
 
 ## Deferred to a later plan
 

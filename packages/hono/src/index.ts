@@ -6,5 +6,5 @@ export type { SSOJetVars, SSOJetContextValue, SsojetOptions } from './types.js'
 // Re-export the error types apps will catch and the user claim type.
 export {
   SSOJetError, ConfigError, CallbackError, TokenError, SessionError,
-} from '@ssojet/auth-core'
-export type { SessionData, UserClaims } from '@ssojet/auth-core'
+} from '@ssojet/server-js'
+export type { SessionData, UserClaims } from '@ssojet/server-js'

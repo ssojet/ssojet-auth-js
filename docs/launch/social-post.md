@@ -1,7 +1,7 @@
 # Launch social post — DRAFT
 
 > **Status: DRAFT. Do not post yet.** The packages are not published to npm at time of writing.
-> Publish only after `@ssojet/auth-core` and `@ssojet/hono` are live on npm, then fill in the
+> Publish only after `@ssojet/server-js` and `@ssojet/hono` are live on npm, then fill in the
 > real blog/npm links marked `<…>` below. Nothing here should claim availability before that.
 
 ---

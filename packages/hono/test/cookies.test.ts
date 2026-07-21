@@ -6,7 +6,7 @@ import {
   writeTransactionCookie, readTransactionCookie, clearTransactionCookie,
   SESSION_COOKIE, TX_COOKIE,
 } from '../src/cookies.js'
-import { MAX_COOKIE_BYTES } from '@ssojet/auth-core'
+import { MAX_COOKIE_BYTES } from '@ssojet/server-js'
 
 function app() {
   return new Hono()
