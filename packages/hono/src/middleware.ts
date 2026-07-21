@@ -47,7 +47,7 @@ export function ssojet(options: SsojetOptions = {}): MiddlewareHandler {
     clientByContext.set(c, client)
 
     const path = c.req.path
-    if (path === LOGIN_PATH) return handleLogin(c, client, options)
+    if (path === LOGIN_PATH) return handleLogin(c, client)
     if (path === CALLBACK_PATH) return handleCallback(c, client)
     if (path === LOGOUT_PATH) return handleLogout(c, client)
 
@@ -70,7 +70,7 @@ async function populateSession(c: Context, client: SSOJetClient): Promise<void> 
   c.set('ssojet', value)
 }
 
-async function handleLogin(c: Context, client: SSOJetClient, _options: SsojetOptions): Promise<Response> {
+async function handleLogin(c: Context, client: SSOJetClient): Promise<Response> {
   const returnTo = c.req.query('returnTo')
   const authorizationParams: Record<string, string> = {}
   for (const key of FORWARDED_PARAMS) {
