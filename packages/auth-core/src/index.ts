@@ -12,7 +12,7 @@ export {
   SSOJetError, ConfigError, DiscoveryError, TokenError, SessionError, CallbackError,
 } from './errors.js'
 
-export { sealSession, unsealSession, chunkValue, joinChunks, MAX_COOKIE_BYTES } from './session.js'
+export { chunkValue, joinChunks, MAX_COOKIE_BYTES } from './session.js'
 export type { SessionData, UserClaims } from './session.js'
 
 export { discover, clearDiscoveryCache } from './discovery.js'
