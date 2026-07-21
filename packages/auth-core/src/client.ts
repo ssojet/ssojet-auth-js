@@ -129,7 +129,12 @@ export class SSOJetClient {
       throw new CallbackError('The callback did not include an authorization code')
     }
 
-    const tx = await unsealTransaction(params.transactionCookie, this.config.sessionSecrets)
+    let tx: TransactionData
+    try {
+      tx = await unsealTransaction(params.transactionCookie, this.config.sessionSecrets)
+    } catch (cause) {
+      throw new CallbackError('The login transaction cookie is invalid or has expired; the login attempt may need to be restarted', { cause })
+    }
 
     // CSRF check, before any network call.
     if (!params.state || params.state !== tx.state) {

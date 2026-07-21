@@ -109,6 +109,13 @@ describe('handleCallback', () => {
     })).rejects.toThrow(CallbackError)
   })
 
+  it('reports an expired or tampered transaction cookie as a CallbackError', async () => {
+    const { authorizationUrl } = await client.startLogin({ returnTo: '/' })
+    const state = new URL(authorizationUrl).searchParams.get('state')!
+    await expect(client.handleCallback({ code: 'auth-code', state, transactionCookie: 'not-a-valid-jwe' }))
+      .rejects.toThrow(CallbackError)
+  })
+
   it('surfaces an IdP-reported error without exchanging', async () => {
     const { transactionCookie } = await login()
     await expect(client.handleCallback({
