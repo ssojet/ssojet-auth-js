@@ -958,7 +958,7 @@ async function handleLogout(c: Context, client: SSOJetClient): Promise<Response>
 }
 ```
 
-- [ ] **Step 4: Run, expect PASS (5 tests).**
+- [ ] **Step 4: Run, expect PASS (4 tests: 3 login + 1 unauthenticated).**
 
 - [ ] **Step 5: Commit**
 
@@ -1475,7 +1475,7 @@ git commit -m "feat(hono): public API barrel"
 - [ ] **Step 1: Run the whole hono suite**
 
 Run: `pnpm --filter @ssojet/hono test`
-Expected: all pass — ~31 tests (config 5, cookies 8, login 5, flow 6, guards 3, claims 5, token 2, index 2; some counts approximate).
+Expected: all pass — ~30 tests (config 5, cookies 8, login 4, flow 6, guards 3, claims 5, token 2, index 2; some counts approximate).
 
 - [ ] **Step 2: Typecheck**
 
