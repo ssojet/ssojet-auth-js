@@ -704,38 +704,60 @@ export async function createMockIdp(): Promise<MockIdp> {
 }
 ```
 
-- [ ] **Step 2: Write `test/app.ts`**
+- [ ] **Step 2: Write `test/helpers.ts`**
+
+This file holds ONLY pure data and a pure function — it imports nothing from
+`src/`, so it always resolves regardless of which source modules exist yet.
+**Each test builds its own Hono app inline**, importing only the source modules
+that exist by that task (`ssojet` from `middleware.js`, `requiresAuth` from
+`guards.js`, `getAccessToken` from `token.js`). Do NOT create a shared
+`buildTestApp` that imports the barrel — the barrel (`src/index.ts`) is built
+last (Task 11), and a shared builder referencing every guard would fail to
+resolve in the earlier tasks that only need `ssojet`.
 
 ```ts
-import { Hono } from 'hono'
-import { ssojet, requiresAuth, getAccessToken } from '../src/index.js'
-import type { SSOJetVars } from '../src/types.js'
 import { DOMAIN, CLIENT_ID, CLIENT_SECRET, SESSION_KEY } from './mock-idp.js'
+import type { SsojetOptions } from '../src/types.js'
 
-/** A Hono app wired with ssojet() and a couple of protected routes, for tests. */
-export function buildTestApp() {
-  const app = new Hono<{ Variables: SSOJetVars }>()
-  app.use('*', ssojet({
-    domain: DOMAIN, clientId: CLIENT_ID, clientSecret: CLIENT_SECRET,
-    appBaseUrl: 'https://myapp.com', sessionSecrets: [SESSION_KEY],
-  }))
-  app.get('/me', (c) => c.json({ user: c.var.ssojet.user, auth: c.var.ssojet.isAuthenticated }))
-  app.get('/protected', requiresAuth(), (c) => c.json({ sub: c.var.ssojet.user!.sub }))
-  app.get('/token', requiresAuth(), async (c) => c.json({ accessToken: await getAccessToken(c) }))
-  return app
+/** Shared ssojet() options for the test app. */
+export const TEST_OPTIONS: SsojetOptions = {
+  domain: DOMAIN,
+  clientId: CLIENT_ID,
+  clientSecret: CLIENT_SECRET,
+  appBaseUrl: 'https://myapp.com',
+  sessionSecrets: [SESSION_KEY],
 }
 
-/** Follows the login redirect chain manually to complete an auth flow in tests. */
+/** Turn a response's Set-Cookie headers into a request Cookie header. */
 export function cookieHeader(setCookies: string[]): string {
   return setCookies.map((c) => c.split(';')[0]).join('; ')
 }
 ```
 
+(`test/helpers.ts` imports only a type from `src/types.ts`, which exists from
+Task 2 — so it resolves. It does not import `ssojet`, so it never depends on the
+barrel.)
+
+The inline-app pattern each test uses looks like:
+
+```ts
+import { Hono } from 'hono'
+import { ssojet } from '../src/middleware.js'
+import { TEST_OPTIONS } from './helpers.js'
+
+const app = new Hono()
+app.use('*', ssojet(TEST_OPTIONS))
+app.get('/me', (c) => c.json({ user: c.var.ssojet.user, auth: c.var.ssojet.isAuthenticated }))
+```
+
+`c.var.ssojet` is typed via the `ContextVariableMap` augmentation in `types.ts`,
+so a plain `new Hono()` (no `<{ Variables }>` generic) already types it.
+
 - [ ] **Step 3: Commit** (helpers are exercised by later tasks)
 
 ```bash
-git add packages/hono/test/mock-idp.ts packages/hono/test/app.ts
-git commit -m "test(hono): mock IdP and test app helpers"
+git add packages/hono/test/mock-idp.ts packages/hono/test/helpers.ts
+git commit -m "test(hono): mock IdP and test helpers"
 ```
 
 ---
@@ -748,10 +770,20 @@ git commit -m "test(hono): mock IdP and test app helpers"
 
 ```ts
 import { describe, it, expect, beforeEach, afterEach } from 'vitest'
+import { Hono } from 'hono'
 import { clearDiscoveryCache, clearJwksCache } from '@ssojet/auth-core'
 import { _resetClientCache } from '../src/config.js'
-import { buildTestApp } from './app.js'
+import { ssojet } from '../src/middleware.js'
+import { TEST_OPTIONS } from './helpers.js'
 import { createMockIdp, ISSUER, type MockIdp } from './mock-idp.js'
+
+/** Inline app for this task — needs only ssojet() (middleware.ts). */
+function buildTestApp() {
+  const app = new Hono()
+  app.use('*', ssojet(TEST_OPTIONS))
+  app.get('/me', (c) => c.json({ user: c.var.ssojet.user, auth: c.var.ssojet.isAuthenticated }))
+  return app
+}
 
 let mock: MockIdp
 let restore: () => void
@@ -947,10 +979,20 @@ This task adds no source — it verifies the callback and logout routes end to e
 
 ```ts
 import { describe, it, expect, beforeEach, afterEach } from 'vitest'
+import { Hono } from 'hono'
 import { clearDiscoveryCache, clearJwksCache } from '@ssojet/auth-core'
 import { _resetClientCache } from '../src/config.js'
-import { buildTestApp, cookieHeader } from './app.js'
+import { ssojet } from '../src/middleware.js'
+import { TEST_OPTIONS, cookieHeader } from './helpers.js'
 import { createMockIdp, ISSUER, type MockIdp } from './mock-idp.js'
+
+/** Inline app — needs only ssojet() plus a /me route for the auth-check test. */
+function buildTestApp() {
+  const app = new Hono()
+  app.use('*', ssojet(TEST_OPTIONS))
+  app.get('/me', (c) => c.json({ user: c.var.ssojet.user, auth: c.var.ssojet.isAuthenticated }))
+  return app
+}
 
 let mock: MockIdp
 let restore: () => void
@@ -1055,10 +1097,21 @@ git commit -m "test(hono): full login, callback, and logout flow"
 
 ```ts
 import { describe, it, expect, beforeEach, afterEach } from 'vitest'
+import { Hono } from 'hono'
 import { clearDiscoveryCache, clearJwksCache } from '@ssojet/auth-core'
 import { _resetClientCache } from '../src/config.js'
-import { buildTestApp, cookieHeader } from './app.js'
+import { ssojet } from '../src/middleware.js'
+import { requiresAuth } from '../src/guards.js'
+import { TEST_OPTIONS, cookieHeader } from './helpers.js'
 import { createMockIdp, type MockIdp } from './mock-idp.js'
+
+/** Inline app — ssojet() plus a requiresAuth-guarded /protected route. */
+function buildTestApp() {
+  const app = new Hono()
+  app.use('*', ssojet(TEST_OPTIONS))
+  app.get('/protected', requiresAuth(), (c) => c.json({ sub: c.var.ssojet.user!.sub }))
+  return app
+}
 
 let mock: MockIdp
 let restore: () => void
@@ -1174,10 +1227,10 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest'
 import { Hono } from 'hono'
 import { clearDiscoveryCache, clearJwksCache } from '@ssojet/auth-core'
 import { _resetClientCache } from '../src/config.js'
-import { ssojet, requiresAuth, claimEquals, claimIncludes } from '../src/index.js'
-import type { SSOJetVars } from '../src/types.js'
-import { createMockIdp, DOMAIN, CLIENT_ID, CLIENT_SECRET, SESSION_KEY, type MockIdp } from './mock-idp.js'
-import { cookieHeader } from './app.js'
+import { ssojet } from '../src/middleware.js'
+import { requiresAuth, claimEquals, claimIncludes } from '../src/guards.js'
+import { TEST_OPTIONS, cookieHeader } from './helpers.js'
+import { createMockIdp, type MockIdp } from './mock-idp.js'
 
 let mock: MockIdp
 let restore: () => void
@@ -1188,8 +1241,8 @@ beforeEach(async () => {
 afterEach(() => restore())
 
 function appWithClaims() {
-  const app = new Hono<{ Variables: SSOJetVars }>()
-  app.use('*', ssojet({ domain: DOMAIN, clientId: CLIENT_ID, clientSecret: CLIENT_SECRET, appBaseUrl: 'https://myapp.com', sessionSecrets: [SESSION_KEY] }))
+  const app = new Hono()
+  app.use('*', ssojet(TEST_OPTIONS))
   app.get('/admin', requiresAuth(), claimEquals('role', 'admin'), (c) => c.text('admin ok'))
   app.get('/reports', requiresAuth(), claimIncludes('permissions', 'read:reports'), (c) => c.text('reports ok'))
   return app
@@ -1256,10 +1309,22 @@ git commit -m "test(hono): claimEquals and claimIncludes authorization"
 
 ```ts
 import { describe, it, expect, beforeEach, afterEach } from 'vitest'
+import { Hono } from 'hono'
 import { clearDiscoveryCache, clearJwksCache } from '@ssojet/auth-core'
 import { _resetClientCache } from '../src/config.js'
-import { buildTestApp, cookieHeader } from './app.js'
+import { ssojet } from '../src/middleware.js'
+import { requiresAuth } from '../src/guards.js'
+import { getAccessToken } from '../src/token.js'
+import { TEST_OPTIONS, cookieHeader } from './helpers.js'
 import { createMockIdp, type MockIdp } from './mock-idp.js'
+
+/** Inline app — ssojet() plus a /token route behind requiresAuth that calls getAccessToken. */
+function buildTestApp() {
+  const app = new Hono()
+  app.use('*', ssojet(TEST_OPTIONS))
+  app.get('/token', requiresAuth(), async (c) => c.json({ accessToken: await getAccessToken(c) }))
+  return app
+}
 
 let mock: MockIdp
 let restore: () => void
