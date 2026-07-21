@@ -105,12 +105,16 @@ export interface RefreshParams {
   clientId: string
   clientSecret: string
   refreshToken: string
-  /** Deduplication key. Concurrent refreshes for one session share a request. */
-  sessionKey: string
 }
 
 export function refreshTokens(p: RefreshParams): Promise<TokenSet> {
-  const existing = inflight.get(p.sessionKey)
+  // Dedup key is derived from the refresh token itself, which is unique per
+  // session, rather than a caller-supplied key: trusting a caller-supplied key
+  // would let two callers that happen to pass the same key collide, with the
+  // second caller silently receiving the first caller's tokens. This lookup
+  // must stay synchronous (no await before it) or the single-flight race reopens.
+  const key = p.refreshToken
+  const existing = inflight.get(key)
   if (existing) return existing
 
   const pending = postToTokenEndpoint(p.tokenEndpoint, p.clientId, p.clientSecret, new URLSearchParams({
@@ -125,9 +129,9 @@ export function refreshTokens(p: RefreshParams): Promise<TokenSet> {
     }))
     .finally(() => {
       // Always clear, including on failure, so a retry is possible.
-      inflight.delete(p.sessionKey)
+      inflight.delete(key)
     })
 
-  inflight.set(p.sessionKey, pending)
+  inflight.set(key, pending)
   return pending
 }

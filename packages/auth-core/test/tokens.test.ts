@@ -61,7 +61,7 @@ describe('exchangeCode', () => {
 
 describe('refreshTokens', () => {
   it('exchanges a refresh token', async () => {
-    const r = await refreshTokens({ tokenEndpoint, ...creds, refreshToken: 'rt', sessionKey: 's1' })
+    const r = await refreshTokens({ tokenEndpoint, ...creds, refreshToken: 'rt' })
     expect(r.accessToken).toBe('mock-access-token')
     const params = new URLSearchParams(mock.calls.find((c) => c.url === tokenEndpoint)!.body!)
     expect(params.get('grant_type')).toBe('refresh_token')
@@ -70,7 +70,7 @@ describe('refreshTokens', () => {
 
   it('reuses the prior refresh token when the IdP omits a new one', async () => {
     mock.tokenResponse = { access_token: 'at2', token_type: 'Bearer', expires_in: 3600 }
-    const r = await refreshTokens({ tokenEndpoint, ...creds, refreshToken: 'original-rt', sessionKey: 's1' })
+    const r = await refreshTokens({ tokenEndpoint, ...creds, refreshToken: 'original-rt' })
     expect(r.refreshToken).toBe('original-rt')
   })
 
@@ -78,7 +78,7 @@ describe('refreshTokens', () => {
     mock.tokenDelayMs = 50
     const results = await Promise.all(
       Array.from({ length: 5 }, () =>
-        refreshTokens({ tokenEndpoint, ...creds, refreshToken: 'rt', sessionKey: 'same-session' })),
+        refreshTokens({ tokenEndpoint, ...creds, refreshToken: 'rt' })),
     )
     expect(mock.calls.filter((c) => c.url === tokenEndpoint).length).toBe(1)
     expect(new Set(results.map((r) => r.accessToken)).size).toBe(1)
@@ -87,18 +87,18 @@ describe('refreshTokens', () => {
   it('does not collapse refreshes belonging to different sessions', async () => {
     mock.tokenDelayMs = 50
     await Promise.all([
-      refreshTokens({ tokenEndpoint, ...creds, refreshToken: 'rt', sessionKey: 'session-a' }),
-      refreshTokens({ tokenEndpoint, ...creds, refreshToken: 'rt', sessionKey: 'session-b' }),
+      refreshTokens({ tokenEndpoint, ...creds, refreshToken: 'rt-a' }),
+      refreshTokens({ tokenEndpoint, ...creds, refreshToken: 'rt-b' }),
     ])
     expect(mock.calls.filter((c) => c.url === tokenEndpoint).length).toBe(2)
   })
 
   it('allows a retry after a failure', async () => {
     mock.failNextTokenRequest(400, { error: 'invalid_grant' })
-    await expect(refreshTokens({ tokenEndpoint, ...creds, refreshToken: 'rt', sessionKey: 's1' }))
+    await expect(refreshTokens({ tokenEndpoint, ...creds, refreshToken: 'rt' }))
       .rejects.toThrow(TokenError)
     // The failed promise must not be left in the in-flight map.
-    const r = await refreshTokens({ tokenEndpoint, ...creds, refreshToken: 'rt', sessionKey: 's1' })
+    const r = await refreshTokens({ tokenEndpoint, ...creds, refreshToken: 'rt' })
     expect(r.accessToken).toBe('mock-access-token')
   })
 })

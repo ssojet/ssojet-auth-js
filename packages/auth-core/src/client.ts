@@ -167,7 +167,6 @@ export class SSOJetClient {
    */
   async getAccessToken(
     session: SessionData,
-    sessionKey: string,
     skewSec = 60,
   ): Promise<{ accessToken: string; session: SessionData; changed: boolean }> {
     const nowSec = Math.floor(Date.now() / 1000)
@@ -184,7 +183,6 @@ export class SSOJetClient {
       clientId: this.config.clientId,
       clientSecret: this.config.clientSecret,
       refreshToken: session.refreshToken,
-      sessionKey,
     })
 
     const updated: SessionData = {
