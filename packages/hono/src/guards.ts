@@ -14,7 +14,8 @@ export function requiresAuth(): MiddlewareHandler {
   return async (c, next) => {
     if (ctx(c).isAuthenticated) return next()
     if (wantsHtml(c)) {
-      const returnTo = encodeURIComponent(c.req.path)
+      const url = new URL(c.req.url)
+      const returnTo = encodeURIComponent(url.pathname + url.search)
       return c.redirect(`/auth/login?returnTo=${returnTo}`, 302)
     }
     return c.json({ error: 'unauthorized' }, 401)

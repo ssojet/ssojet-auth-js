@@ -53,4 +53,12 @@ describe('requiresAuth', () => {
     expect(loc.pathname).toBe('/auth/login')
     expect(loc.searchParams.get('returnTo')).toBe('/protected')
   })
+
+  it('preserves the query string in returnTo when redirecting a browser', async () => {
+    const res = await buildTestApp().request('/protected?range=30d&tab=a', { headers: { accept: 'text/html' } })
+    expect(res.status).toBe(302)
+    const loc = new URL(res.headers.get('location')!, 'https://myapp.com')
+    expect(loc.pathname).toBe('/auth/login')
+    expect(loc.searchParams.get('returnTo')).toBe('/protected?range=30d&tab=a')
+  })
 })
