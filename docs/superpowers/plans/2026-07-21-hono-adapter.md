@@ -135,7 +135,7 @@ packages/hono/
   },
   "peerDependencies": { "hono": ">=4" },
   "dependencies": { "@ssojet/auth-core": "workspace:*" },
-  "devDependencies": { "hono": "^4.12.0", "tsup": "^8.5.1", "typescript": "^5.6.0", "vitest": "^4.1.10" }
+  "devDependencies": { "hono": "^4.12.0", "jose": "^6.2.3", "tsup": "^8.5.1", "typescript": "^5.6.0", "vitest": "^4.1.10" }
 }
 ```
 

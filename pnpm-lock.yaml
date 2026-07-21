@@ -49,6 +49,9 @@ importers:
       hono:
         specifier: ^4.12.0
         version: 4.12.31
+      jose:
+        specifier: ^6.2.3
+        version: 6.2.3
       tsup:
         specifier: ^8.5.1
         version: 8.5.1(postcss@8.5.20)(typescript@5.9.3)
