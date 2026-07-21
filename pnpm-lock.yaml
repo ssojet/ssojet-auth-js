@@ -43,7 +43,7 @@ importers:
   packages/hono:
     dependencies:
       '@ssojet/server-js':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../server-js
     devDependencies:
       hono:

@@ -27,7 +27,7 @@
     "hono": ">=4"
   },
   "dependencies": {
-    "@ssojet/server-js": "workspace:*"
+    "@ssojet/server-js": "workspace:^"
   },
   "devDependencies": {
     "hono": "^4.12.0",
