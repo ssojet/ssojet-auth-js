@@ -151,6 +151,26 @@ describe('handleCallback', () => {
   })
 })
 
+describe('getAccessToken', () => {
+  it('retains a rotated id_token after a refresh', async () => {
+    const { authorizationUrl, transactionCookie } = await client.startLogin({ returnTo: '/' })
+    const url = new URL(authorizationUrl)
+    mock.idTokenOverrides = { nonce: url.searchParams.get('nonce')! }
+    const state = url.searchParams.get('state')!
+    const { session } = await client.handleCallback({ code: 'auth-code', state, transactionCookie })
+
+    // Force the session to look expired, so getAccessToken must refresh.
+    const expired = { ...session, expiresAt: Math.floor(Date.now() / 1000) - 10 }
+
+    // The IdP mints a distinguishably different id_token on the refresh call.
+    mock.idTokenOverrides = { sub: 'user-1', refreshed: true }
+
+    const result = await client.getAccessToken(expired)
+    expect(result.changed).toBe(true)
+    expect(result.session.idToken).not.toBe(session.idToken)
+  })
+})
+
 describe('logout', () => {
   it('returns a local-only redirect when the IdP has no end_session_endpoint', async () => {
     const r = await client.logout({ returnTo: '/goodbye' })

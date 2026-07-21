@@ -201,6 +201,7 @@ export class SSOJetClient {
       ...session,
       accessToken: tokens.accessToken,
       refreshToken: tokens.refreshToken ?? session.refreshToken,
+      idToken: tokens.idToken ?? session.idToken,
       expiresAt: tokens.expiresAt,
     }
     return { accessToken: updated.accessToken, session: updated, changed: true }
