@@ -37,7 +37,7 @@ function envFrom(c: Context): EnvRecord {
   return { ...fromProcess, ...fromContext }
 }
 
-function isSecure(client: SSOJetClient): boolean {
+export function isSecure(client: SSOJetClient): boolean {
   return client.config.appBaseUrl.startsWith('https:')
 }
 

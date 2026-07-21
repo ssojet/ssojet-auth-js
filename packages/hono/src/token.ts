@@ -1,6 +1,6 @@
 import type { Context } from 'hono'
 import { TokenError } from '@ssojet/auth-core'
-import { clientFor } from './middleware.js'
+import { clientFor, isSecure } from './middleware.js'
 import { writeSessionCookie } from './cookies.js'
 
 /**
@@ -17,8 +17,7 @@ export async function getAccessToken(c: Context): Promise<string> {
   const client = clientFor(c)
   const { accessToken, session, changed } = await client.getAccessToken(value.session)
   if (changed) {
-    const secure = client.config.appBaseUrl.startsWith('https:')
-    writeSessionCookie(c, await client.sealSession(session), { secure, ttlSec: client.config.sessionTtlSec })
+    writeSessionCookie(c, await client.sealSession(session), { secure: isSecure(client), ttlSec: client.config.sessionTtlSec })
     // Keep the in-request context consistent for any later handler.
     c.set('ssojet', { user: session.user, isAuthenticated: true, session })
   }
