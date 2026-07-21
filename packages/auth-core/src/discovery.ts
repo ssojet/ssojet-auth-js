@@ -23,6 +23,17 @@ const REQUIRED_FIELDS = ['issuer', 'authorization_endpoint', 'token_endpoint', '
  * Per-isolate cache. Workers isolates are short-lived, so an unbounded
  * in-memory map keyed by domain is appropriate and self-limiting.
  * Holds promises, not values, so concurrent cold calls share one request.
+ *
+ * This cache has no TTL and is never evicted on a timer. On short-lived edge
+ * isolates that's fine — the isolate itself recycles long before staleness
+ * would matter. On a long-running Node/Bun/Deno process, though, entries live
+ * for the lifetime of the process: if an IdP ever migrates an endpoint (token
+ * endpoint URL, jwks_uri, etc.), a process that discovered the tenant before
+ * the migration will not observe the change until it restarts. A soft TTL
+ * (re-fetch after N minutes, keep serving the old value if the re-fetch fails)
+ * would fix this and is a reasonable future improvement. Note this is
+ * independent of jose's own JWKS cache (see jwks.ts), which already
+ * self-expires via its `cacheMaxAge` option.
  */
 const cache = new Map<string, Promise<OidcMetadata>>()
 

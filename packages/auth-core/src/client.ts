@@ -25,6 +25,13 @@ export interface HandleCallbackParams {
   error_description?: string
 }
 
+/**
+ * On success, the adapter MUST also clear the transaction cookie (the one it
+ * sent as `transactionCookie` to handleCallback). This class does not do it,
+ * since it never controls cookie headers directly. If left in place, the
+ * value simply expires on its own after TRANSACTION_TTL_SEC, but until then
+ * it is a stale, unnecessary cookie on the client.
+ */
 export interface HandleCallbackResult {
   session: SessionData
   /** Sealed value the adapter must set as the session cookie. */
@@ -106,6 +113,11 @@ export class SSOJetClient {
   }
 
   async handleCallback(params: HandleCallbackParams): Promise<HandleCallbackResult> {
+    // params.error / params.error_description come straight off the unauthenticated
+    // callback query string — anyone can craft a redirect to this endpoint with
+    // arbitrary values here. They are attacker-controllable input. Adapters MUST
+    // escape/encode them (and this thrown message, which embeds them) before any
+    // display to a user or inclusion in HTML/logs, to avoid injection.
     if (params.error) {
       const detail = params.error_description ? `: ${params.error_description}` : ''
       throw new CallbackError(`The identity provider returned "${params.error}"${detail}`)
