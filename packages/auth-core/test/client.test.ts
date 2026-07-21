@@ -66,6 +66,16 @@ describe('startLogin', () => {
     })).authorizationUrl)
     expect(url.searchParams.get('connection')).toBe('override-conn')
   })
+
+  it('rejects authorizationParams that override a reserved OIDC parameter', async () => {
+    const c = new SSOJetClient({
+      domain: MOCK_DOMAIN, clientId: MOCK_CLIENT_ID, clientSecret: MOCK_CLIENT_SECRET,
+      appBaseUrl: 'https://myapp.com',
+      sessionSecrets: ['a-secret-that-is-at-least-32-characters!!'],
+    })
+    await expect(c.startLogin({ returnTo: '/', authorizationParams: { state: 'attacker' } }))
+      .rejects.toThrow(/reserved/i)
+  })
 })
 
 describe('handleCallback', () => {

@@ -4,7 +4,7 @@ import { verifyIdToken } from './jwks.js'
 import { exchangeCode, refreshTokens, type TokenSet } from './tokens.js'
 import { createTransaction, sealTransaction, unsealTransaction, sanitizeReturnTo, type TransactionData } from './transaction.js'
 import { sealSession, unsealSession, type SessionData } from './session.js'
-import { CallbackError, TokenError, SessionError } from './errors.js'
+import { CallbackError, TokenError, SessionError, ConfigError } from './errors.js'
 
 export interface StartLoginParams {
   returnTo?: string
@@ -48,6 +48,12 @@ export interface LogoutResult {
 
 const CALLBACK_PATH = '/auth/callback'
 
+/** Set once at module load. Callers may not override these via authorizationParams. */
+const RESERVED = new Set([
+  'response_type', 'client_id', 'redirect_uri', 'scope',
+  'state', 'nonce', 'code_challenge', 'code_challenge_method',
+])
+
 export class SSOJetClient {
   readonly config: SSOJetConfig
 
@@ -78,7 +84,13 @@ export class SSOJetClient {
     url.searchParams.set('code_challenge_method', 'S256')
 
     // Per-request parameters win over configured ones.
-    for (const [k, v] of Object.entries({ ...this.config.authorizationParams, ...params.authorizationParams })) {
+    const merged = { ...this.config.authorizationParams, ...params.authorizationParams }
+    for (const k of Object.keys(merged)) {
+      if (RESERVED.has(k)) {
+        throw new ConfigError(`authorizationParams may not override the reserved OIDC parameter "${k}"`)
+      }
+    }
+    for (const [k, v] of Object.entries(merged)) {
       url.searchParams.set(k, v)
     }
 
