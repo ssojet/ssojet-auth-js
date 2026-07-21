@@ -527,8 +527,6 @@ import { chunkValue, joinChunks, MAX_COOKIE_BYTES } from '@ssojet/auth-core'
 export const SESSION_COOKIE = '__ssojet_session'
 export const TX_COOKIE = '__ssojet_tx'
 const TX_MAX_AGE_SEC = 600
-/** Upper bound on chunk cookies we will write or proactively clear. */
-const MAX_CHUNKS = 20
 
 interface BaseCookieOpts {
   httpOnly: true
@@ -541,19 +539,42 @@ function base(secure: boolean): BaseCookieOpts {
   return { httpOnly: true, sameSite: 'Lax', path: '/', secure }
 }
 
+/**
+ * Indices of chunk cookies (`__ssojet_session.N`) the browser actually sent.
+ * We only ever clear cookies that are present — Hono's `deleteCookie` emits a
+ * Set-Cookie header unconditionally, so proactively clearing a fixed range
+ * would bloat every response with dozens of useless headers.
+ */
+function presentChunkIndices(c: Context): number[] {
+  const all = getCookie(c)
+  const out: number[] = []
+  for (const name of Object.keys(all)) {
+    const m = name.match(/^__ssojet_session\.(\d+)$/)
+    if (m) out.push(Number(m[1]))
+  }
+  return out
+}
+
 export function writeSessionCookie(c: Context, sealed: string, opts: { secure: boolean; ttlSec: number }): void {
   const chunks = chunkValue(sealed)
+  const present = presentChunkIndices(c)
+
   if (chunks.length === 1) {
     setCookie(c, SESSION_COOKIE, chunks[0]!, { ...base(opts.secure), maxAge: opts.ttlSec })
-    // Clear any leftover chunk cookies from a previous, larger session.
-    for (let i = 0; i < MAX_CHUNKS; i++) deleteCookie(c, `${SESSION_COOKIE}.${i}`, { path: '/' })
+    // Clear only stale chunk cookies the browser is still sending.
+    for (const i of present) deleteCookie(c, `${SESSION_COOKIE}.${i}`, { path: '/' })
     return
   }
-  // Multi-chunk: clear the base cookie, write numbered chunks.
-  deleteCookie(c, SESSION_COOKIE, { path: '/' })
+
+  // Multi-chunk: clear the single base cookie only if present, write numbered chunks,
+  // then clear any higher-index chunks left over from a previously larger session.
+  if (getCookie(c, SESSION_COOKIE) !== undefined) deleteCookie(c, SESSION_COOKIE, { path: '/' })
   chunks.forEach((chunk, i) => {
     setCookie(c, `${SESSION_COOKIE}.${i}`, chunk, { ...base(opts.secure), maxAge: opts.ttlSec })
   })
+  for (const i of present) {
+    if (i >= chunks.length) deleteCookie(c, `${SESSION_COOKIE}.${i}`, { path: '/' })
+  }
 }
 
 export function readSessionCookie(c: Context): string | undefined {
@@ -561,7 +582,7 @@ export function readSessionCookie(c: Context): string | undefined {
   if (solo !== undefined) return solo
   const all = getCookie(c)
   const chunks: string[] = []
-  for (let i = 0; i < MAX_CHUNKS; i++) {
+  for (let i = 0; ; i++) {
     const part = all[`${SESSION_COOKIE}.${i}`]
     if (part === undefined) break
     chunks.push(part)
@@ -570,8 +591,9 @@ export function readSessionCookie(c: Context): string | undefined {
 }
 
 export function clearSessionCookie(c: Context): void {
+  // Always clear the base cookie (idempotent), plus any chunk cookies present.
   deleteCookie(c, SESSION_COOKIE, { path: '/' })
-  for (let i = 0; i < MAX_CHUNKS; i++) deleteCookie(c, `${SESSION_COOKIE}.${i}`, { path: '/' })
+  for (const i of presentChunkIndices(c)) deleteCookie(c, `${SESSION_COOKIE}.${i}`, { path: '/' })
 }
 
 export function writeTransactionCookie(c: Context, sealed: string, opts: { secure: boolean }): void {
