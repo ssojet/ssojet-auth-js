@@ -4,106 +4,302 @@
     <source media="(prefers-color-scheme: light)" srcset="https://ssojet.com/images/logo-black.png">
     <img alt="SSOJet" src="https://ssojet.com/images/logo-black.png" width="220">
   </picture>
+
+# SSOJet JavaScript SDKs
+
+### Enterprise Authentication SDKs for JavaScript & TypeScript
+
+Add **Enterprise SSO**, **OpenID Connect (OIDC)**, **OAuth 2.0**, **PKCE**, secure sessions, and authentication middleware to your applications without rebuilding your existing authentication.
+
+<p>
+  <a href="https://opensource.org/licenses/MIT">
+    <img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT">
+  </a>
+  <a href="https://ssojet.com/docs">
+    <img src="https://img.shields.io/badge/docs-ssojet.com-black" alt="Documentation">
+  </a>
+</p>
+
+📚 <a href="https://ssojet.com/docs">Documentation</a>
+&nbsp;•&nbsp;
+📦 <a href="#packages">Packages</a>
+&nbsp;•&nbsp;
+🚀 <a href="#quick-start">Quick Start</a>
+&nbsp;•&nbsp;
+💬 <a href="#contributing">Contributing</a>
+
 </div>
-
-<p align="center">
-  Add enterprise SSO to your JavaScript and TypeScript apps — without rebuilding your auth.
-</p>
-
-<p align="center">
-  <a href="https://opensource.org/licenses/MIT"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License: MIT"></a>
-  <a href="https://ssojet.com/docs"><img src="https://img.shields.io/badge/docs-ssojet.com-000" alt="Documentation"></a>
-</p>
-
-<p align="center">
-  📦 <a href="#packages">Packages</a> &nbsp;·&nbsp; ▶️ <a href="#examples">Examples</a> &nbsp;·&nbsp; 💬 <a href="#feedback">Feedback</a>
-</p>
 
 ---
 
-This monorepo contains SSOJet's SDKs for adding OpenID Connect single sign-on to server-side JavaScript applications. The SDKs are built on Web Standards and run on Node.js, Bun, Deno, and edge runtimes such as Cloudflare Workers and Vercel Edge — from a single codebase.
+## Overview
 
-```ts
-import { Hono } from 'hono'
-import { ssojet, requiresAuth } from '@ssojet/hono'
+The official JavaScript SDKs for integrating **Enterprise Authentication** into modern JavaScript applications.
 
-const app = new Hono()
-app.use('*', ssojet())
-app.get('/profile', requiresAuth(), (c) => c.json(c.var.ssojet.user))
+### Features
 
-export default app
+- 🔐 Enterprise Single Sign-On (SAML & OIDC)
+- 🌐 OpenID Connect (OIDC)
+- 🔑 OAuth 2.0 Authorization Code Flow
+- 🛡 PKCE Support
+- 👤 Secure Session Management
+- 🔄 Automatic Token Refresh
+- ✅ JWT & ID Token Validation
+- ⚡ Edge Runtime Compatible
+- 📦 TypeScript First
+- 🚀 Framework Agnostic
+
+Built on **Web Standards**, the SDKs run on:
+
+- Node.js
+- Bun
+- Deno
+- Cloudflare Workers
+- Vercel Edge
+
+---
+
+# Packages
+
+## @ssojet/hono
+
+Official authentication middleware for **Hono**.
+
+**npm**
+
+```bash
+npm install @ssojet/hono hono
 ```
 
-## Packages
+**Package**
 
-- [`@ssojet/hono`](./packages/hono) — SSOJet authentication middleware for the [Hono](https://hono.dev) web framework. Start here if you use Hono.
-- [`@ssojet/server-js`](./packages/server-js) — The framework-agnostic OpenID Connect engine. Use it directly to build an integration for another framework.
+https://www.npmjs.com/package/@ssojet/hono
 
-## Examples
+**Repository**
 
-Each example runs the same integration on a different runtime:
+```
+packages/hono
+```
 
-- [Cloudflare Workers](./examples/cloudflare-workers)
-- [Vercel Edge](./examples/vercel-edge)
-- [Node.js](./examples/node)
-- [Bun](./examples/bun)
-- [Deno](./examples/deno)
+---
 
-## Getting started
+## @ssojet/server-js
 
-1. Create an application in the [SSOJet dashboard](https://ssojet.com/docs) and note its domain, client ID, and client secret.
+Framework-agnostic OpenID Connect engine.
 
-2. Install the SDK for your framework:
+Use it to build authentication for:
 
-   ```bash
-   npm install @ssojet/hono hono
-   ```
+- Express
+- Fastify
+- Koa
+- NestJS
+- Next.js
+- Remix
+- Astro
+- Nuxt
+- SvelteKit
+- Elysia
+- Oak
+- Fresh
+- Custom frameworks
 
-3. Configure the middleware and protect a route. See the [`@ssojet/hono` guide](./packages/hono) for the full walkthrough.
+**npm**
 
-## Development
+```bash
+npm install @ssojet/server-js
+```
 
-This is a [pnpm](https://pnpm.io) workspace.
+**Package**
+
+https://www.npmjs.com/package/@ssojet/server-js
+
+**Repository**
+
+```
+packages/server-js
+```
+
+---
+
+# Supported Frameworks
+
+| Framework | Support |
+|-----------|:-------:|
+| Hono | ✅ Official SDK |
+| Express | ✅ via `@ssojet/server-js` |
+| Fastify | ✅ via `@ssojet/server-js` |
+| Koa | ✅ via `@ssojet/server-js` |
+| NestJS | ✅ via `@ssojet/server-js` |
+| Next.js | ✅ via `@ssojet/server-js` |
+| Remix | ✅ via `@ssojet/server-js` |
+| Astro | ✅ via `@ssojet/server-js` |
+| Nuxt | ✅ via `@ssojet/server-js` |
+| SvelteKit | ✅ via `@ssojet/server-js` |
+| Elysia | ✅ via `@ssojet/server-js` |
+| Oak | ✅ via `@ssojet/server-js` |
+| Fresh | ✅ via `@ssojet/server-js` |
+
+---
+
+# Supported Runtimes
+
+| Runtime | Status |
+|----------|:------:|
+| Node.js | ✅ |
+| Bun | ✅ |
+| Deno | ✅ |
+| Cloudflare Workers | ✅ |
+| Vercel Edge | ✅ |
+
+---
+
+# Works With
+
+Authenticate users using any OpenID Connect compatible identity provider including:
+
+- Microsoft Entra ID
+- Okta
+- Google Workspace
+- Auth0
+- OneLogin
+- Ping Identity
+- Keycloak
+- Any OpenID Connect (OIDC) Provider
+
+---
+
+# Quick Start
+
+```ts
+import { Hono } from "hono";
+import { ssojet, requiresAuth } from "@ssojet/hono";
+
+const app = new Hono();
+
+app.use("*", ssojet());
+
+app.get(
+  "/profile",
+  requiresAuth(),
+  (c) => c.json(c.var.ssojet.user)
+);
+
+export default app;
+```
+
+---
+
+# Examples
+
+```
+examples/
+├── bun
+├── cloudflare-workers
+├── deno
+├── node
+└── vercel-edge
+```
+
+Available examples:
+
+- Node.js
+- Bun
+- Deno
+- Cloudflare Workers
+- Vercel Edge
+
+---
+
+# Development
+
+Install dependencies:
 
 ```bash
 pnpm install
+```
+
+Build packages:
+
+```bash
 pnpm build
+```
+
+Run tests:
+
+```bash
 pnpm test
 ```
 
-Release steps are documented in [PUBLISHING.md](./PUBLISHING.md).
+---
 
-## Feedback
+# Repository Structure
 
-### Contributing
+```
+packages/
+├── hono
+└── server-js
 
-Contributions are welcome. Please open an issue to discuss a change before submitting a pull request, and make sure the test suite passes (`pnpm test`).
+examples/
+├── bun
+├── cloudflare-workers
+├── deno
+├── node
+└── vercel-edge
+```
 
-### Raising issues
+---
 
-If you find a bug or have a feature request, please [open an issue](https://github.com/ssojet/ssojet-auth-js/issues) with enough detail to reproduce it.
+# Contributing
 
-## Security
+Contributions are welcome.
 
-If you believe you have found a security vulnerability, please do not open a public issue. Report it privately to the SSOJet team via [ssojet.com](https://ssojet.com) so it can be addressed before disclosure.
+Please open an issue before submitting a pull request.
 
-## About SSOJet
+Before submitting changes, ensure:
 
-<div align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://ssojet.com/images/logo-white.png">
-    <source media="(prefers-color-scheme: light)" srcset="https://ssojet.com/images/logo-black.png">
-    <img alt="SSOJet" src="https://ssojet.com/images/logo-black.png" width="150">
-  </picture>
-</div>
+```bash
+pnpm test
+```
 
-<p align="center">
-  SSOJet helps B2B SaaS companies add enterprise single sign-on to their existing
-  authentication in days, not months — without a rebuild.
-  <br><br>
-  Learn more at <a href="https://ssojet.com">ssojet.com</a>.
-</p>
+passes successfully.
 
-## License
+---
 
-This project is licensed under the MIT license. See [LICENSE](./LICENSE) for details.
+# Security
+
+If you discover a security vulnerability, please report it privately through **SSOJet** instead of opening a public issue.
+
+---
+
+# About SSOJet
+
+SSOJet helps B2B SaaS companies add enterprise authentication to existing applications without rebuilding their authentication stack.
+
+Capabilities include:
+
+- Enterprise SSO
+- SAML
+- OpenID Connect
+- SCIM
+- Directory Sync
+- Organizations
+- Multi-Factor Authentication (MFA)
+- Passkeys
+- Social Login
+- User Management
+
+**Website**
+
+https://ssojet.com
+
+**Documentation**
+
+https://ssojet.com/docs
+
+---
+
+# License
+
+MIT License.
+
+See [LICENSE](LICENSE).
